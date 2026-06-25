@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rekenen 4B – Digitaal Werkboek</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #333; }
+
+header {
+  background: linear-gradient(135deg, #1a237e, #283593);
+  color: white; padding: 16px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+header h1 { font-size: 1.3rem; }
+.score-badge {
+  background: rgba(255,255,255,0.2); border-radius: 20px;
+  padding: 6px 16px; font-size: 0.9rem; font-weight: 600;
+}
+
+.nav-tabs {
+  display: flex; overflow-x: auto; background: #1e3a5f;
+  padding: 0 16px; gap: 4px;
+}
+.nav-tab {
+  padding: 12px 20px; color: rgba(255,255,255,0.7); cursor: pointer;
+  white-space: nowrap; border-bottom: 3px solid transparent;
+  font-size: 0.95rem; font-weight: 500; transition: all 0.2s;
+}
+.nav-tab:hover { color: white; }
+.nav-tab.active { color: white; border-bottom-color: #ffd54f; }
+
+.content { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+
+.blok-header {
+  background: white; border-radius: 12px; padding: 20px 24px;
+  margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  border-left: 5px solid #1a237e;
+}
+.blok-header h2 { font-size: 1.4rem; color: #1a237e; margin-bottom: 4px; }
+.blok-header p { color: #666; font-size: 0.9rem; }
+
+.sectie-card {
+  background: white; border-radius: 12px; padding: 20px 24px;
+  margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.sectie-card h3 {
+  font-size: 1.05rem; color: #283593; margin-bottom: 4px;
+}
+.sectie-card .hint-text {
+  background: #fffde7; border-left: 3px solid #ffd54f;
+  padding: 8px 12px; border-radius: 4px;
+  font-size: 0.85rem; color: #555; margin: 8px 0 16px;
+}
+
+.sommen-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px; margin-bottom: 12px;
+}
+.som-item {
+  display: flex; align-items: center; gap: 6px;
+  background: #f8f9fa; border-radius: 8px; padding: 8px 10px;
+}
+.som-item label { font-size: 0.95rem; flex: 1; }
+.som-item input {
+  width: 60px; padding: 4px 6px; border: 2px solid #ddd;
+  border-radius: 6px; font-size: 1rem; text-align: center;
+  outline: none; transition: border-color 0.2s;
+}
+.som-item input:focus { border-color: #1a237e; }
+.som-item.correct input { border-color: #4caf50; background: #e8f5e9; }
+.som-item.fout input { border-color: #f44336; background: #ffebee; }
+.som-item .feedback { font-size: 1rem; min-width: 20px; }
+.som-item .hint-val { font-size: 0.8rem; color: #888; }
+
+.sectie-acties {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+}
+.btn {
+  padding: 7px 16px; border-radius: 20px; font-size: 0.85rem;
+  font-weight: 600; cursor: pointer; border: none; transition: all 0.2s;
+}
+.btn-check { background: #1a237e; color: white; }
+.btn-check:hover { background: #283593; }
+.btn-hint { background: #fff8e1; color: #f57f17; border: 1px solid #ffd54f; }
+.btn-hint:hover { background: #fff3cd; }
+.btn-reset { background: #f5f5f5; color: #666; border: 1px solid #ddd; }
+.btn-reset:hover { background: #eeeeee; }
+
+.voortgang-bar {
+  background: #e0e0e0; border-radius: 10px; height: 8px;
+  margin-top: 10px; overflow: hidden;
+}
+.voortgang-fill {
+  background: linear-gradient(90deg, #4caf50, #81c784);
+  height: 100%; border-radius: 10px; transition: width 0.4s;
+}
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #323232; color: white; padding: 10px 24px;
+  border-radius: 24px; font-size: 0.9rem; z-index: 999;
+  opacity: 0; transition: opacity 0.3s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+.toast.success { background: #2e7d32; }
+
+.back-link {
+  display: inline-block; margin-bottom: 16px;
+  color: #1a237e; text-decoration: none; font-size: 0.9rem;
+}
+.back-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 Rekenen 4B – Digitaal Werkboek</h1>
+  <span class="score-badge" id="score-badge">Score: 0 / 0</span>
+</header>
+
+<div class="nav-tabs" id="nav-tabs"></div>
+<div class="content" id="content">
+  <a href="index.html" class="back-link">← Terug naar hoofdmenu</a>
+  <div id="blok-content"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════
+const BLOKKEN = [
+  {
+    id: 'b1', titel: 'Blok 1 ⭐', kleur: '#1565c0',
+    beschrijving: 'Optellen en aftrekken tot 100, tafels van 2, 3, 4 en 5, tientallen en honderdtallen.',
+    secties: [
+      {
+        id: 's1a', titel: 'Week 1 – Optellen tot 100', hint: 'Tel de tientallen en enen apart op.',
+        sommen: [
+          { id: 1, vraag: '23 + 14 =', antwoord: 37 },
+          { id: 2, vraag: '45 + 32 =', antwoord: 77 },
+          { id: 3, vraag: '51 + 27 =', antwoord: 78 },
+          { id: 4, vraag: '64 + 15 =', antwoord: 79 },
+          { id: 5, vraag: '30 + 48 =', antwoord: 78 },
+          { id: 6, vraag: '12 + 56 =', antwoord: 68 },
+        ]
+      },
+      {
+        id: 's1b', titel: 'Week 1 – Aftrekken tot 100', hint: 'Begin bij het grote getal en trek het kleine eraf.',
+        sommen: [
+          { id: 1, vraag: '78 − 34 =', antwoord: 44 },
+          { id: 2, vraag: '95 − 42 =', antwoord: 53 },
+          { id: 3, vraag: '63 − 21 =', antwoord: 42 },
+          { id: 4, vraag: '87 − 55 =', antwoord: 32 },
+          { id: 5, vraag: '74 − 13 =', antwoord: 61 },
+          { id: 6, vraag: '99 − 46 =', antwoord: 53 },
+        ]
+      },
+      {
+        id: 's1c', titel: 'Week 2 – Tafel van 2', hint: 'Tafel van 2: tel steeds 2 erbij.',
+        sommen: [
+          { id: 1, vraag: '2 × 1 =', antwoord: 2 },
+          { id: 2, vraag: '2 × 3 =', antwoord: 6 },
+          { id: 3, vraag: '2 × 5 =', antwoord: 10 },
+          { id: 4, vraag: '2 × 7 =', antwoord: 14 },
+          { id: 5, vraag: '2 × 9 =', antwoord: 18 },
+          { id: 6, vraag: '2 × 10 =', antwoord: 20 },
+          { id: 7, vraag: '4 × 2 =', antwoord: 8 },
+          { id: 8, vraag: '6 × 2 =', antwoord: 12 },
+        ]
+      },
+      {
+        id: 's1d', titel: 'Week 2 – Tafel van 3', hint: 'Tafel van 3: tel steeds 3 erbij.',
+        sommen: [
+          { id: 1, vraag: '3 × 1 =', antwoord: 3 },
+          { id: 2, vraag: '3 × 2 =', antwoord: 6 },
+          { id: 3, vraag: '3 × 4 =', antwoord: 12 },
+          { id: 4, vraag: '3 × 6 =', antwoord: 18 },
+          { id: 5, vraag: '3 × 8 =', antwoord: 24 },
+          { id: 6, vraag: '3 × 10 =', antwoord: 30 },
+          { id: 7, vraag: '5 × 3 =', antwoord: 15 },
+          { id: 8, vraag: '7 × 3 =', antwoord: 21 },
+        ]
+      },
+      {
+        id: 's1e', titel: 'Week 3 – Tientallen en honderdtallen', hint: 'Let op de nullen: 10 × 4 = 40.',
+        sommen: [
+          { id: 1, vraag: '10 × 3 =', antwoord: 30 },
+          { id: 2, vraag: '10 × 7 =', antwoord: 70 },
+          { id: 3, vraag: '100 + 200 =', antwoord: 300 },
+          { id: 4, vraag: '400 + 300 =', antwoord: 700 },
+          { id: 5, vraag: '500 − 200 =', antwoord: 300 },
+          { id: 6, vraag: '800 − 400 =', antwoord: 400 },
+        ]
+      },
+      {
+        id: 's1f', titel: 'Week 4 – Tafel van 4 en 5', hint: 'Tafel van 4: verdubbel de tafel van 2. Tafel van 5: eindigt altijd op 0 of 5.',
+        sommen: [
+          { id: 1, vraag: '4 × 3 =', antwoord: 12 },
+          { id: 2, vraag: '4 × 6 =', antwoord: 24 },
+          { id: 3, vraag: '4 × 9 =', antwoord: 36 },
+          { id: 4, vraag: '5 × 4 =', antwoord: 20 },
+          { id: 5, vraag: '5 × 7 =', antwoord: 35 },
+          { id: 6, vraag: '5 × 10 =', antwoord: 50 },
+          { id: 7, vraag: '8 × 4 =', antwoord: 32 },
+          { id: 8, vraag: '9 × 5 =', antwoord: 45 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'b2', titel: 'Blok 2 ⚓', kleur: '#00695c',
+    beschrijving: 'Twee-cijferig optellen en aftrekken met brug, tafel van 6, delen als verdelen.',
+    secties: [
+      {
+        id: 's2a', titel: 'Week 5 – Optellen met brug', hint: 'Maak eerst een rond getal, tel dan de rest op.',
+        sommen: [
+          { id: 1, vraag: '47 + 36 =', antwoord: 83 },
+          { id: 2, vraag: '58 + 24 =', antwoord: 82 },
+          { id: 3, vraag: '65 + 27 =', antwoord: 92 },
+          { id: 4, vraag: '39 + 43 =', antwoord: 82 },
+          { id: 5, vraag: '76 + 18 =', antwoord: 94 },
+          { id: 6, vraag: '84 + 09 =', antwoord: 93 },
+        ]
+      },
+      {
+        id: 's2b', titel: 'Week 5 – Aftrekken met brug', hint: 'Trek eerst af tot het dichtstbijzijnde tiental, dan de rest.',
+        sommen: [
+          { id: 1, vraag: '82 − 37 =', antwoord: 45 },
+          { id: 2, vraag: '73 − 46 =', antwoord: 27 },
+          { id: 3, vraag: '91 − 54 =', antwoord: 37 },
+          { id: 4, vraag: '65 − 28 =', antwoord: 37 },
+          { id: 5, vraag: '80 − 33 =', antwoord: 47 },
+          { id: 6, vraag: '54 − 19 =', antwoord: 35 },
+        ]
+      },
+      {
+        id: 's2c', titel: 'Week 6 – Tafel van 6', hint: 'Tafel van 6 = tafel van 3 × 2.',
+        sommen: [
+          { id: 1, vraag: '6 × 1 =', antwoord: 6 },
+          { id: 2, vraag: '6 × 2 =', antwoord: 12 },
+          { id: 3, vraag: '6 × 3 =', antwoord: 18 },
+          { id: 4, vraag: '6 × 4 =', antwoord: 24 },
+          { id: 5, vraag: '6 × 5 =', antwoord: 30 },
+          { id: 6, vraag: '6 × 6 =', antwoord: 36 },
+          { id: 7, vraag: '6 × 7 =', antwoord: 42 },
+          { id: 8, vraag: '6 × 8 =', antwoord: 48 },
+          { id: 9, vraag: '6 × 9 =', antwoord: 54 },
+          { id: 10, vraag: '6 × 10 =', antwoord: 60 },
+        ]
+      },
+      {
+        id: 's2d', titel: 'Week 7 – Delen als verdelen', hint: 'Verdeel eerlijk. 12 ÷ 3 = hoeveel krijgt iedereen?',
+        sommen: [
+          { id: 1, vraag: '10 ÷ 2 =', antwoord: 5 },
+          { id: 2, vraag: '12 ÷ 3 =', antwoord: 4 },
+          { id: 3, vraag: '20 ÷ 4 =', antwoord: 5 },
+          { id: 4, vraag: '15 ÷ 5 =', antwoord: 3 },
+          { id: 5, vraag: '18 ÷ 6 =', antwoord: 3 },
+          { id: 6, vraag: '24 ÷ 6 =', antwoord: 4 },
+          { id: 7, vraag: '30 ÷ 6 =', antwoord: 5 },
+          { id: 8, vraag: '36 ÷ 6 =', antwoord: 6 },
+        ]
+      },
+      {
+        id: 's2e', titel: 'Week 8 – Gemengd optellen en aftrekken', hint: 'Kijk goed of het een + of − is!',
+        sommen: [
+          { id: 1, vraag: '123 + 45 =', antwoord: 168 },
+          { id: 2, vraag: '256 − 34 =', antwoord: 222 },
+          { id: 3, vraag: '187 + 62 =', antwoord: 249 },
+          { id: 4, vraag: '345 − 123 =', antwoord: 222 },
+          { id: 5, vraag: '200 + 150 =', antwoord: 350 },
+          { id: 6, vraag: '400 − 175 =', antwoord: 225 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'b3', titel: 'Blok 3 🌿', kleur: '#558b2f',
+    beschrijving: 'Getallen tot 500, meten, gewicht, SRD geld en kalender.',
+    secties: [
+      {
+        id: 's3a', titel: 'Week 9 – Getallen tot 500', hint: 'Lees honderden, tientallen en enen apart.',
+        sommen: [
+          { id: 1, vraag: '234 + 152 =', antwoord: 386 },
+          { id: 2, vraag: '478 − 236 =', antwoord: 242 },
+          { id: 3, vraag: '312 + 175 =', antwoord: 487 },
+          { id: 4, vraag: '499 − 187 =', antwoord: 312 },
+          { id: 5, vraag: '165 + 234 =', antwoord: 399 },
+          { id: 6, vraag: '450 − 225 =', antwoord: 225 },
+        ]
+      },
+      {
+        id: 's3b', titel: 'Week 10 – Meten en lengte', hint: '1 meter = 100 centimeter.',
+        sommen: [
+          { id: 1, vraag: '2 meter = ___ cm', antwoord: 200 },
+          { id: 2, vraag: '150 cm = ___ meter en ___ cm', antwoord: 150 },
+          { id: 3, vraag: '300 cm + 50 cm =', antwoord: 350 },
+          { id: 4, vraag: '4 m − 50 cm = ___ cm', antwoord: 350 },
+          { id: 5, vraag: '75 cm + 25 cm =', antwoord: 100 },
+          { id: 6, vraag: '1 m 30 cm = ___ cm', antwoord: 130 },
+        ]
+      },
+      {
+        id: 's3c', titel: 'Week 11 – SRD geld rekenen', hint: 'Tel de biljetten en munten bij elkaar op.',
+        sommen: [
+          { id: 1, vraag: 'SRD 25 + SRD 10 =', antwoord: 35 },
+          { id: 2, vraag: 'SRD 50 − SRD 15 =', antwoord: 35 },
+          { id: 3, vraag: 'SRD 100 − SRD 40 =', antwoord: 60 },
+          { id: 4, vraag: 'SRD 75 + SRD 25 =', antwoord: 100 },
+          { id: 5, vraag: 'SRD 60 ÷ 3 =', antwoord: 20 },
+          { id: 6, vraag: '4 × SRD 5 =', antwoord: 20 },
+        ]
+      },
+      {
+        id: 's3d', titel: 'Week 12 – Kalender en tijd', hint: '1 week = 7 dagen. 1 jaar = 12 maanden = 365 dagen.',
+        sommen: [
+          { id: 1, vraag: '2 weken = ___ dagen', antwoord: 14 },
+          { id: 2, vraag: '3 weken = ___ dagen', antwoord: 21 },
+          { id: 3, vraag: '4 weken = ___ dagen', antwoord: 28 },
+          { id: 4, vraag: '1 jaar = ___ maanden', antwoord: 12 },
+          { id: 5, vraag: '1 jaar = ___ dagen', antwoord: 365 },
+          { id: 6, vraag: '60 minuten = ___ uur', antwoord: 1 },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'b4', titel: 'Blok 4 🏆', kleur: '#6a1b9a',
+    beschrijving: 'Getallen tot 1000, alle tafels herhaling, deelsommen en alles samen.',
+    secties: [
+      {
+        id: 's4a', titel: 'Week 13 – Getallen tot 1000', hint: 'Honderden + tientallen + enen = het getal.',
+        sommen: [
+          { id: 1, vraag: '500 + 350 =', antwoord: 850 },
+          { id: 2, vraag: '900 − 250 =', antwoord: 650 },
+          { id: 3, vraag: '624 + 153 =', antwoord: 777 },
+          { id: 4, vraag: '876 − 342 =', antwoord: 534 },
+          { id: 5, vraag: '445 + 455 =', antwoord: 900 },
+          { id: 6, vraag: '1000 − 350 =', antwoord: 650 },
+        ]
+      },
+      {
+        id: 's4b', titel: 'Week 14 – Alle tafels herhaling', hint: 'Denk goed na welke tafel het is!',
+        sommen: [
+          { id: 1, vraag: '7 × 3 =', antwoord: 21 },
+          { id: 2, vraag: '8 × 4 =', antwoord: 32 },
+          { id: 3, vraag: '9 × 5 =', antwoord: 45 },
+          { id: 4, vraag: '7 × 6 =', antwoord: 42 },
+          { id: 5, vraag: '8 × 6 =', antwoord: 48 },
+          { id: 6, vraag: '9 × 6 =', antwoord: 54 },
+          { id: 7, vraag: '6 × 7 =', antwoord: 42 },
+          { id: 8, vraag: '5 × 8 =', antwoord: 40 },
+        ]
+      },
+      {
+        id: 's4c', titel: 'Week 15 – Deelsommen', hint: 'Deel = omgekeerd vermenigvuldigen.',
+        sommen: [
+          { id: 1, vraag: '42 ÷ 6 =', antwoord: 7 },
+          { id: 2, vraag: '48 ÷ 6 =', antwoord: 8 },
+          { id: 3, vraag: '54 ÷ 6 =', antwoord: 9 },
+          { id: 4, vraag: '60 ÷ 6 =', antwoord: 10 },
+          { id: 5, vraag: '45 ÷ 5 =', antwoord: 9 },
+          { id: 6, vraag: '36 ÷ 4 =', antwoord: 9 },
+          { id: 7, vraag: '24 ÷ 3 =', antwoord: 8 },
+          { id: 8, vraag: '16 ÷ 2 =', antwoord: 8 },
+        ]
+      },
+      {
+        id: 's4d', titel: 'Week 16 – Alles samen', hint: 'Let op het rekenteken: +, −, × of ÷',
+        sommen: [
+          { id: 1, vraag: '356 + 244 =', antwoord: 600 },
+          { id: 2, vraag: '750 − 325 =', antwoord: 425 },
+          { id: 3, vraag: '9 × 6 =', antwoord: 54 },
+          { id: 4, vraag: '56 ÷ 8 =', antwoord: 7 },
+          { id: 5, vraag: '467 + 133 =', antwoord: 600 },
+          { id: 6, vraag: '900 − 456 =', antwoord: 444 },
+          { id: 7, vraag: '7 × 8 =', antwoord: 56 },
+          { id: 8, vraag: '63 ÷ 9 =', antwoord: 7 },
+        ]
+      },
+    ]
+  }
+];
+
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+const STATE_KEY = 'rekenen4b_state';
+let state = { answers: {}, checked: {}, hints: {} };
+let activeBlok = 'b1';
+
+function loadState() {
+  try { state = JSON.parse(localStorage.getItem(STATE_KEY)) || { answers: {}, checked: {}, hints: {} }; }
+  catch(e) { state = { answers: {}, checked: {}, hints: {} }; }
+}
+function saveState() {
+  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+}
+function getKey(sid, id) { return `${sid}_${id}`; }
+
+function getSectieById(sid) {
+  for (const b of BLOKKEN) for (const s of b.secties) if (s.id === sid) return s;
+}
+
+// ══════════════════════════════════════════════
+// SCORE
+// ══════════════════════════════════════════════
+function updateScore() {
+  let correct = 0, total = 0;
+  for (const b of BLOKKEN) {
+    for (const s of b.secties) {
+      for (const som of s.sommen) {
+        const key = getKey(s.id, som.id);
+        if (state.checked[key]) { total++; if (state.answers[key] === String(som.antwoord)) correct++; }
+      }
+    }
+  }
+  document.getElementById('score-badge').textContent = `Score: ${correct} / ${total}`;
+}
+
+// ══════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════
+function renderNav() {
+  const nav = document.getElementById('nav-tabs');
+  nav.innerHTML = BLOKKEN.map(b =>
+    `<div class="nav-tab ${b.id === activeBlok ? 'active' : ''}" onclick="setBlok('${b.id}')">${b.titel}</div>`
+  ).join('');
+}
+
+function renderBlok(blok) {
+  const el = document.getElementById('blok-content');
+  el.innerHTML = `
+    <a href="index.html" class="back-link">← Terug naar hoofdmenu</a>
+    <div class="blok-header">
+      <h2>${blok.titel}</h2>
+      <p>${blok.beschrijving}</p>
+    </div>
+    ${blok.secties.map(s => renderSectie(s)).join('')}
+  `;
+
+  // Restore answers
+  for (const s of blok.secties) {
+    for (const som of s.sommen) {
+      const key = getKey(s.id, som.id);
+      const inp = document.getElementById(`inp_${key}`);
+      if (inp) {
+        inp.value = state.answers[key] || '';
+        if (state.checked[key]) {
+          const item = inp.closest('.som-item');
+          const isCorrect = state.answers[key] === String(som.antwoord);
+          item.classList.toggle('correct', isCorrect);
+          item.classList.toggle('fout', !isCorrect);
+          const fb = item.querySelector('.feedback');
+          if (fb) fb.textContent = isCorrect ? '✅' : '❌';
+        }
+      }
+    }
+  }
+}
+
+function renderSectie(s) {
+  const totaal = s.sommen.length;
+  const goed = s.sommen.filter(som => state.answers[getKey(s.id, som.id)] === String(som.antwoord) && state.checked[getKey(s.id, som.id)]).length;
+  const pct = totaal ? Math.round(goed / totaal * 100) : 0;
+
+  return `
+    <div class="sectie-card">
+      <h3>${s.titel}</h3>
+      ${state.hints[s.id] ? `<div class="hint-text">💡 ${s.hint}</div>` : ''}
+      <div class="sommen-grid">
+        ${s.sommen.map(som => {
+          const key = getKey(s.id, som.id);
+          return `<div class="som-item" id="item_${key}">
+            <label>${som.vraag}</label>
+            <input type="number" id="inp_${key}" placeholder="?" 
+              onchange="saveAntwoord('${s.id}','${som.id}',this.value)"
+              onkeydown="handleEnter(event,'${s.id}','${som.id}')">
+            <span class="feedback" id="fb_${key}"></span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="voortgang-bar"><div class="voortgang-fill" style="width:${pct}%"></div></div>
+      <div class="sectie-acties">
+        <button class="btn btn-check" onclick="checkSectie('${s.id}')">✓ Controleer</button>
+        <button class="btn btn-hint" onclick="hintSectie('${s.id}')">💡 Hint</button>
+        <button class="btn btn-reset" onclick="resetSectie('${s.id}')">↺ Opnieuw</button>
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════════
+function setBlok(id) {
+  activeBlok = id;
+  renderNav();
+  const blok = BLOKKEN.find(b => b.id === id);
+  renderBlok(blok);
+  updateScore();
+}
+
+function saveAntwoord(sid, somId, val) {
+  const key = getKey(sid, somId);
+  state.answers[key] = val.trim();
+  state.checked[key] = false;
+  saveState();
+}
+
+function handleEnter(e, sid, somId) {
+  if (e.key !== 'Enter') return;
+  const sectie = getSectieById(sid);
+  const idx = sectie.sommen.findIndex(s => String(s.id) === String(somId));
+  if (idx < sectie.sommen.length - 1) {
+    const nextKey = getKey(sid, sectie.sommen[idx + 1].id);
+    document.getElementById(`inp_${nextKey}`)?.focus();
+  }
+}
+
+function checkSectie(sid) {
+  const sectie = getSectieById(sid);
+  let correct = 0;
+  sectie.sommen.forEach(som => {
+    const key = getKey(sid, som.id);
+    const inp = document.getElementById(`inp_${key}`);
+    if (!inp) return;
+    const val = inp.value.trim();
+    state.answers[key] = val;
+    state.checked[key] = true;
+    const isCorrect = val === String(som.antwoord);
+    if (isCorrect) correct++;
+    const item = document.getElementById(`item_${key}`);
+    item.classList.toggle('correct', isCorrect);
+    item.classList.toggle('fout', !isCorrect);
+    const fb = document.getElementById(`fb_${key}`);
+    fb.textContent = isCorrect ? '✅' : '❌';
+  });
+  saveState();
+  updateScore();
+  if (correct === sectie.sommen.length) showToast(`🎉 Alle ${correct} sommen goed!`, 'success');
+  else showToast(`${correct} van ${sectie.sommen.length} goed. Probeer de rest!`, '');
+}
+
+function hintSectie(sid) {
+  state.hints[sid] = true;
+  saveState();
+  const blok = BLOKKEN.find(b => b.secties.some(s => s.id === sid));
+  renderBlok(blok);
+  updateScore();
+  showToast('💡 Hint is zichtbaar!', '');
+}
+
+function resetSectie(sid) {
+  const sectie = getSectieById(sid);
+  sectie.sommen.forEach(som => {
+    const key = getKey(sid, som.id);
+    delete state.answers[key];
+    delete state.checked[key];
+  });
+  delete state.hints[sid];
+  saveState();
+  const blok = BLOKKEN.find(b => b.secties.some(s => s.id === sid));
+  renderBlok(blok);
+  updateScore();
+  showToast('↺ Sectie opnieuw ingesteld', '');
+}
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type === 'success' ? ' success' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, 2500);
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+loadState();
+renderNav();
+setBlok('b1');
+</script>
+</body>
+</html>
